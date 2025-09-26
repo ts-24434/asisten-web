@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weekly Progress Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            transition: all 0.5s ease;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        /* === SPLASH SCREEN (Background Disesuaikan) === */
+        #splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            /* Background Baru: Sama dengan background aplikasi utama */
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            z-index: 1000;
+            cursor: pointer;
+            transition: all 0.8s ease;
+        }
+
+        #splash-screen.hidden {
+            opacity: 0;
+            transform: scale(0.8);
+            pointer-events: none;
+        }
+        
+        /* GAYA UNTUK EMOTICON KUCING */
+        .cat {
+            font-size: 120px;
+            user-select: none;
+            position: relative;
+            z-index: 10;
+            animation: floating 3s infinite ease-in-out;
+            transition: all 0.5s ease;
+            filter: drop-shadow(0 10px 20px rgba(0,0,0,0.3));
+        }
+
+        #splash-screen.active .cat {
+            animation: wakeUp 0.8s ease-out;
+            transform: translateY(-30px) scale(1.2);
+        }
+
+        #welcome-text {
+            /* Warna Teks Disesuaikan: Gelap agar kontras dengan background terang */
+            color: #2c3e50; 
+            font-size: clamp(2rem, 6vw, 4rem);
+            font-weight: 800;
+            /* Text Shadow Disesuaikan untuk latar belakang terang */
+            text-shadow: 0 4px 20px rgba(255,255,255,0.8); 
+            position: absolute;
+            z-index: 5;
+            transform: scale(0);
+            opacity: 0;
+            transition: all 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            letter-spacing: 2px;
+        }
+
+        #splash-screen.active #welcome-text {
+            transform: scale(1);
+            opacity: 1;
+            top: 65%;
+        }
+
+        /* === MAIN APPLICATION (Tidak Berubah) === */
+        #app-container {
+            display: none;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            position: relative;
+        }
+
+        body.app-active #app-container {
+            display: block;
+            animation: slideIn 0.8s ease-out;
+        }
+
+        .back-to-splash {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            z-index: 100;
+        }
+
+        .back-to-splash:hover {
+            transform: scale(1.1) rotate(10deg);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .header-container {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 20px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .header-date {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .header-big {
+            font-size: clamp(1.8rem, 5vw, 2.8rem);
+            font-weight: 800;
+            color: #2c3e50;
+            margin: 0;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        /* === WEEKLY GRID (Tidak Berubah) === */
+        .weekly-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .day-button {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            color: #2c3e50;
+            padding: 30px 25px;
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            font-size: 1.3rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .day-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .day-button:hover::before {
+            left: 100%;
+        }
+
+        .day-button:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .day-button:active {
+            transform: translateY(-4px) scale(0.98);
+        }
+
+        /* === DAILY TASK VIEW (Tidak Berubah) === */
+        .daily-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .back-button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-bottom: 25px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .back-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .daily-header {
+            color: #2c3e50;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+            text-align: center;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .task-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+        
+        /* HEADER TABEL */
+        .task-table-header {
+            font-weight: 700;
+            color: #4b6cb7;
+            background: rgba(102, 126, 234, 0.1);
+            padding: 15px 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Penyesuaian lebar kolom */
+        .task-row .task-time {
+            flex: 0.35; /* Kolom Jam */
+            font-weight: 600;
+            color: #333;
+        }
+
+        .task-row .task-text {
+            flex: 1; /* Kolom Aktivitas */
+            font-weight: 500;
+            color: #2c3e50;
+            padding: 0 10px;
+        }
+
+        .task-row .custom-checkbox {
+            flex: 0.2; /* Kolom Status */
+            display: flex;
+            justify-content: center;
+            margin-left: 0;
+        }
+
+        .task-item:hover {
+            background: rgba(102, 126, 234, 0.05);
+            padding-left: 10px;
+            border-radius: 8px;
+        }
+
+        .task-row:last-child {
+            border-bottom: none;
+        }
+
+
+        /* Custom Checkbox */
+        .custom-checkbox {
+            position: relative;
+            width: 24px;
+            height: 24px;
+            margin-left: 0; /* Disesuaikan untuk tabel */
+        }
+
+        .custom-checkbox input[type="checkbox"] {
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .custom-checkbox::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .custom-checkbox input[type="checkbox"]:checked + .custom-checkbox::before,
+        .custom-checkbox:has(input[type="checkbox"]:checked)::before {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-color: #667eea;
+        }
+
+        .custom-checkbox::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            transition: transform 0.2s ease;
+        }
+
+        .custom-checkbox input[type="checkbox"]:checked + .custom-checkbox::after,
+        .custom-checkbox:has(input[type="checkbox"]:checked)::after {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .submit-button {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-top: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .submit-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        .submit-button:active {
+            transform: translateY(-1px);
+        }
+
+        /* === ANIMATIONS (Tidak Berubah) === */
+        @keyframes floating {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+        }
+
+        @keyframes wakeUp {
+            0% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-40px) scale(1.3); }
+            100% { transform: translateY(-30px) scale(1.2); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.7; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* === RESPONSIVE DESIGN (Tidak Berubah) === */
+        @media (max-width: 768px) {
+            .weekly-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .day-button {
+                padding: 25px 20px;
+                font-size: 1.2rem;
+            }
+
+            .daily-container {
+                margin: 10px;
+                padding: 20px;
+            }
+
+            .header-container {
+                margin: 10px;
+                padding: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            #app-container {
+                padding: 10px;
+            }
+
+            .back-to-splash {
+                top: 15px;
+                right: 15px;
+                width: 45px;
+                height: 45px;
+                font-size: 18px;
+            }
+
+            .task-row {
+                font-size: 1rem;
+                padding: 15px 0;
+            }
+
+            .daily-header {
+                font-size: 1.6rem;
+            }
+            
+            .task-row .task-time {
+                flex: 0.4;
+            }
+            
+            .task-row .custom-checkbox {
+                flex: 0.3;
+            }
+        }
+        
+        /* === TASK MANAGER STYLES === */
+        .task-manager {
+            background: rgba(255,255,255,0.95);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .task-manager h3 {
+            color: #2c3e50;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .add-task-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+            padding: 20px;
+            background: rgba(102, 126, 234, 0.05);
+            border-radius: 15px;
+            border: 2px dashed rgba(102, 126, 234, 0.3);
+        }
+
+        .task-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .task-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.2);
+        }
+
+        .deadline-input {
+            flex: 0 0 200px;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .deadline-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.2);
+        }
+
+        .add-task-btn {
+            flex: 0 0 120px;
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .add-task-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .task-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .task-item-card {
+            background: white;
+            border: 2px solid #f0f0f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: all 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .task-item-card.completing {
+            animation: slideAndFade 0.8s ease-out forwards;
+            transform-origin: left center;
+        }
+
+        .task-item-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
+        }
+
+        .task-checkbox-container {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .task-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid #667eea;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .task-checkbox.checked {
+            background: linear-gradient(135deg, #4caf50, #45a049);
+            border-color: #4caf50;
+            animation: checkPulse 0.3s ease-out;
+        }
+
+        .task-checkbox::after {
+            content: '✓';
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.2s ease;
+        }
+
+        .task-checkbox.checked::after {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .task-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .task-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin: 0;
+        }
+
+        .task-deadline {
+            font-size: 0.9rem;
+            color: #666;
+            margin: 0;
+        }
+
+        .task-timer {
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 8px 12px;
+            border-radius: 20px;
+            text-align: center;
+            min-width: 120px;
+            flex-shrink: 0;
+        }
+
+        .task-timer.urgent {
+            background: linear-gradient(135deg, #ff4757, #ff3742);
+            color: white;
+            animation: pulse 2s infinite;
+        }
+
+        .task-timer.warning {
+            background: linear-gradient(135deg, #ffa726, #ff9800);
+            color: white;
+        }
+
+        .task-timer.safe {
+            background: linear-gradient(135deg, #4caf50, #45a049);
+            color: white;
+        }
+
+        .task-timer.overdue {
+            background: linear-gradient(135deg, #d32f2f, #c62828);
+            color: white;
+            animation: pulse 1s infinite;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .edit-btn, .delete-btn {
+            width: 35px;
+            height: 35px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .edit-btn {
+            background: linear-gradient(135deg, #2196f3, #1976d2);
+            color: white;
+        }
+
+        .edit-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.4);
+        }
+
+        .delete-btn {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+            color: white;
+        }
+
+        .delete-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 12px rgba(244, 67, 54, 0.4);
+        }
+
+        @keyframes slideAndFade {
+            0% {
+                opacity: 1;
+                transform: translateX(0) scale(1);
+            }
+            50% {
+                transform: translateX(20px) scale(0.95);
+                opacity: 0.7;
+            }
+            100% {
+                opacity: 0;
+                transform: translateX(100px) scale(0.8);
+                height: 0;
+                padding: 0;
+                margin: 0;
+            }
+        }
+
+        @keyframes checkPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .edit-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .edit-modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .edit-modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            transform: scale(0.7);
+            transition: transform 0.3s ease;
+        }
+
+        .edit-modal.show .edit-modal-content {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .modal-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .save-btn {
+            background: linear-gradient(135deg, #4caf50, #45a049);
+            color: white;
+        }
+
+        .cancel-btn {
+            background: linear-gradient(135deg, #9e9e9e, #757575);
+            color: white;
+        }
+
+        .modal-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .loading .submit-button {
+            background: linear-gradient(135deg, #ccc, #999);
+            cursor: not-allowed;
+        }
+
+        .loading .submit-button::after {
+            content: '';
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen">
+        <span class="cat" id="cat-icon">😴</span>
+        <h1 id="welcome-text">HAI</h1>
+        </div>
+
+    <div id="app-container">
+        <button class="back-to-splash" onclick="window.location.reload()" title="Kembali ke beranda">🏠</button>
+    </div>
+
+    <script>
+        // === TASK MANAGEMENT DATA ===
+        let tasks = JSON.parse(localStorage.getItem('userTasks') || '[]');
+        let editingTaskId = null;
+
+        // === TASK FUNCTIONS ===
+        function saveTasks() {
+            localStorage.setItem('userTasks', JSON.stringify(tasks));
+        }
+
+        function generateId() {
+            return Date.now() + Math.random().toString(36).substr(2, 9);
+        }
+
+        function addTask(name, deadline) {
+            const task = {
+                id: generateId(),
+                name: name.trim(),
+                deadline: deadline,
+                completed: false,
+                createdAt: new Date().toISOString()
+            };
+            tasks.push(task);
+            saveTasks();
+            renderTasks();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(task => task.id !== id);
+            saveTasks();
+            renderTasks();
+        }
+
+        function toggleTaskComplete(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                const taskCard = document.querySelector(`[data-task-id="${id}"]`);
+                taskCard.classList.add('completing');
+                
+                setTimeout(() => {
+                    task.completed = true;
+                    saveTasks();
+                    renderTasks();
+                }, 800);
+            }
+        }
+
+        function editTask(id, newName, newDeadline) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.name = newName.trim();
+                task.deadline = newDeadline;
+                saveTasks();
+                renderTasks();
+            }
+        }
+
+        function getTimeRemaining(deadline) {
+            const now = new Date();
+            const deadlineDate = new Date(deadline);
+            const diff = deadlineDate - now;
+            
+            if (diff < 0) {
+                return { type: 'overdue', text: 'Terlewat', color: 'overdue' };
+            }
+            
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            
+            if (days > 0) {
+                const color = days <= 1 ? 'urgent' : days <= 3 ? 'warning' : 'safe';
+                return { type: 'countdown', text: `${days} hari ${hours} jam`, color };
+            } else if (hours > 0) {
+                const color = hours <= 3 ? 'urgent' : 'warning';
+                return { type: 'countdown', text: `${hours} jam ${minutes} menit`, color };
+            } else {
+                return { type: 'countdown', text: `${minutes} menit`, color: 'urgent' };
+            }
+        }
+
+        function renderTasks() {
+            const taskList = document.getElementById('taskList');
+            if (!taskList) return;
+            
+            const activeTasks = tasks.filter(task => !task.completed);
+            
+            if (activeTasks.length === 0) {
+                taskList.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #666; font-style: italic;">
+                        Belum ada tugas. Tambahkan tugas baru di atas!
+                    </div>
+                `;
+                return;
+            }
+            
+            taskList.innerHTML = activeTasks.map(task => {
+                const timeInfo = getTimeRemaining(task.deadline);
+                const deadlineFormatted = new Date(task.deadline).toLocaleDateString('id-ID', {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                
+                return `
+                    <div class="task-item-card" data-task-id="${task.id}">
+                        <div class="task-checkbox-container">
+                            <div class="task-checkbox" onclick="toggleTaskComplete('${task.id}')"></div>
+                        </div>
+                        <div class="task-content">
+                            <h4 class="task-name">${task.name}</h4>
+                            <p class="task-deadline">Deadline: ${deadlineFormatted}</p>
+                        </div>
+                        <div class="task-timer ${timeInfo.color}">
+                            ${timeInfo.text}
+                        </div>
+                        <div class="task-actions">
+                            <button class="edit-btn" onclick="openEditModal('${task.id}')" title="Edit">✏️</button>
+                            <button class="delete-btn" onclick="deleteTask('${task.id}')" title="Hapus">🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openEditModal(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            
+            editingTaskId = id;
+            document.getElementById('editTaskName').value = task.name;
+            document.getElementById('editTaskDeadline').value = task.deadline;
+            document.getElementById('editModal').classList.add('show');
+        }
+
+        function closeEditModal() {
+            editingTaskId = null;
+            document.getElementById('editModal').classList.remove('show');
+        }
+
+        function saveEditedTask() {
+            if (!editingTaskId) return;
+            
+            const newName = document.getElementById('editTaskName').value;
+            const newDeadline = document.getElementById('editTaskDeadline').value;
+            
+            if (newName.trim() && newDeadline) {
+                editTask(editingTaskId, newName, newDeadline);
+                closeEditModal();
+            }
+        }
+
+        // Update timer setiap menit
+        setInterval(() => {
+            if (document.getElementById('taskList')) {
+                renderTasks();
+            }
+        }, 60000);
+        const APPS_SCRIPT_URL = 'URL_DEPLOY_APPS_SCRIPT_ANDA'; // JANGAN LUPA GANTI INI!
+
+        // === DATA JADWAL BARU (DENGAN JAM & AKTIVITAS) ===
+        const TASKS_BY_DAY = {
+            "Senin": [
+                { jam: "05.00–05.30", aktivitas: "Bangun, Sholat, Skincare + Stratching" },
+                { jam: "05.30–06.30", aktivitas: "WO (Power)" },
+                { jam: "06.30–07.30", aktivitas: "Sarapan + Persiapan" },
+                { jam: "08.00–15.00", aktivitas: "Kuliah / Library" },
+                { jam: "15.00–16.30", aktivitas: "Istirahat / Sholat" },
+                { jam: "16.30–17.30", aktivitas: "Les Bahasa Inggris" },
+                { jam: "18.00–19.30", aktivitas: "Gym (Progresive)" },
+                { jam: "19.30–20.00", aktivitas: "Dinner, Skincare" },
+                { jam: "20.00–21.00", aktivitas: "Halaqoh" },
+                { jam: "21.00–22.00", aktivitas: "Literatur / Riset / Tugas" },
+                { jam: "22.00", aktivitas: "Refleksi, Tidur" }
+            ],
+            "Selasa": [
+                { jam: "05.00–05.30", aktivitas: "Bangun, Sholat, Skincare + Stratching" },
+                { jam: "05.30–06.30", aktivitas: "WO (Power)" },
+                { jam: "06.30–07.30", aktivitas: "Sarapan + Persiapan" },
+                { jam: "08.00–15.00", aktivitas: "Kuliah / Library" },
+                { jam: "10.30–15.30", aktivitas: "Gym, Istirahat, Library" },
+                { jam: "15.00–16.30", aktivitas: "Kuliah / Library" },
+                { jam: "18.00–19.30", aktivitas: "Les Bahasa Inggris" },
+                { jam: "19.30–20.00", aktivitas: "Dinner, Skincare" },
+                { jam: "20.00–21.00", aktivitas: "Halaqoh" },
+                { jam: "21.00–22.00", aktivitas: "Literatur / Riset / Tugas" },
+                { jam: "22.00", aktivitas: "Refleksi, Tidur" }
+            ],
+            "Rabu": [
+                { jam: "05.00–05.30", aktivitas: "Bangun, Sholat, Skincare + Stratching" },
+                { jam: "05.30–06.30", aktivitas: "WO (Power)" },
+                { jam: "06.30–07.30", aktivitas: "Sarapan + Persiapan" },
+                { jam: "08.00–15.00", aktivitas: "Kuliah / Library" },
+                { jam: "10.30–15.30", aktivitas: "Gym, Istirahat, Library" },
+                { jam: "15.00–16.30", aktivitas: "Kuliah" },
+                { jam: "19.30–20.00", aktivitas: "Dinner, Skincare" },
+                { jam: "20.00–21.00", aktivitas: "Kuliah" },
+                { jam: "21.00–22.00", aktivitas: "Dinner, Skincare" },
+                { jam: "22.00", aktivitas: "Refleksi, Tidur" }
+            ],
+            "Kamis": [
+                { jam: "05.00–05.30", aktivitas: "Bangun, Sholat, Skincare + Stratching" },
+                { jam: "05.30–06.30", aktivitas: "WO (Power), Sarapan" },
+                { jam: "06.30–07.30", aktivitas: "Istirahat" },
+                { jam: "08.00–17.00", aktivitas: "Library (All)" },
+                { jam: "17.00–20.00", aktivitas: "Rest" },
+                { jam: "19.30–20.00", aktivitas: "Dinner, Skincare" },
+                { jam: "21.00–22.00", aktivitas: "Literatur / Riset / Tugas" },
+                { jam: "22.00", aktivitas: "Refleksi, Tidur" }
+            ],
+            "Jumat": [
+                { jam: "05.00–05.30", aktivitas: "Bangun, Sholat, Skincare + Stratching" },
+                { jam: "05.30–06.30", aktivitas: "WO (Power), Sarapan" },
+                { jam: "06.30–07.30", aktivitas: "Kuliah" },
+                { jam: "08.00–17.00", aktivitas: "Istirahat, Jum'atan" },
+                { jam: "17.00–20.00", aktivitas: "Eval / Refleksi" },
+                { jam: "19.30–20.00", aktivitas: "Dinner, Skincare" },
+                { jam: "21.00–22.00", aktivitas: "Literatur / Riset / Tugas" },
+                { jam: "22.00", aktivitas: "Refleksi, Tidur" }
+            ],
+            "Sabtu": [
+                { jam: "05.00–05.30", aktivitas: "Bangun, Sholat, Skincare + Stratching" },
+                { jam: "05.30–06.30", aktivitas: "WO (Power), Sarapan" },
+                { jam: "06.30–07.30", aktivitas: "Kuliah" },
+                { jam: "08.00–17.00", aktivitas: "Library, Gym" },
+                { jam: "17.00–20.00", aktivitas: "Free" },
+                { jam: "19.30–20.00", aktivitas: "Dinner, Skincare" },
+                { jam: "21.00–22.00", aktivitas: "Literatur / Riset / Tugas" },
+                { jam: "22.00", aktivitas: "Refleksi, Tidur" }
+            ],
+            "Minggu": [
+                { jam: "05.00–05.30", aktivitas: "Bangun, Sholat, Skincare + Stratching" },
+                { jam: "05.30–06.30", aktivitas: "WO (Power), Sarapan" },
+                { jam: "06.30–07.30", aktivitas: "Cardio + Swim" },
+                { jam: "08.00–17.00", aktivitas: "Library, Gym" },
+                { jam: "17.00–20.00", aktivitas: "Free" },
+                { jam: "19.30–20.00", aktivitas: "Dinner, Skincare" },
+                { jam: "21.00–22.00", aktivitas: "Literatur / Riset / Tugas" },
+                { jam: "22.00", aktivitas: "Refleksi, Tidur" }
+            ]
+        };
+
+        const appContainer = document.getElementById('app-container');
+        const splashScreen = document.getElementById('splash-screen');
+        const catIcon = document.getElementById('cat-icon'); // Element emoticon
+
+        // === FUNCTIONS ===
+        function getCurrentDateString() {
+            const date = new Date();
+            const optionsDate = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            const optionsBig = { day: 'numeric', month: 'long', year: 'numeric' };
+            
+            return {
+                dateOnly: date.toLocaleDateString('id-ID', optionsDate),
+                bigDate: date.toLocaleDateString('id-ID', optionsBig)
+            };
+        }
+
+        function showWeeklyView() {
+            const dateData = getCurrentDateString();
+            
+            appContainer.innerHTML = `
+                <button class="back-to-splash" onclick="window.location.reload()" title="Kembali ke beranda">🏠</button>
+                
+                <div class="header-container">
+                    <div class="header-date">${dateData.dateOnly}</div>
+                    <div class="header-big">${dateData.bigDate}</div>
+                </div>
+
+                <!-- Task Manager Section -->
+                <div class="task-manager">
+                    <div class="add-task-form">
+                        <input type="text" class="task-input" id="newTaskName" placeholder="Nama tugas..." maxlength="100">
+                        <input type="datetime-local" class="deadline-input" id="newTaskDeadline">
+                        <button class="add-task-btn" onclick="handleAddTask()">Tambah</button>
+                    </div>
+                    
+                    <div class="task-list" id="taskList"></div>
+                </div>
+                
+                <div class="weekly-grid">
+                    ${Object.keys(TASKS_BY_DAY).map(day => 
+                        `<button class="day-button" onclick="showDailyTaskView('${day}')">${day}</button>`
+                    ).join('')}
+                </div>
+
+                <!-- Edit Modal -->
+                <div class="edit-modal" id="editModal">
+                    <div class="edit-modal-content">
+                        <h3 class="modal-header">Edit Tugas</h3>
+                        <div class="modal-form">
+                            <input type="text" class="task-input" id="editTaskName" placeholder="Nama tugas..." maxlength="100">
+                            <input type="datetime-local" class="deadline-input" id="editTaskDeadline">
+                        </div>
+                        <div class="modal-buttons">
+                            <button class="modal-btn cancel-btn" onclick="closeEditModal()">Batal</button>
+                            <button class="modal-btn save-btn" onclick="saveEditedTask()">Simpan</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Set minimum date untuk input datetime
+            const now = new Date();
+            const minDateTime = now.toISOString().slice(0, 16);
+            document.getElementById('newTaskDeadline').min = minDateTime;
+            document.getElementById('editTaskDeadline').min = minDateTime;
+
+            // Render existing tasks
+            renderTasks();
+
+            // Add staggered animation to day buttons
+            const dayButtons = document.querySelectorAll('.day-button');
+            dayButtons.forEach((button, index) => {
+                button.style.opacity = '0';
+                button.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    button.style.transition = 'all 0.5s ease';
+                    button.style.opacity = '1';
+                    button.style.transform = 'translateY(0)';
+                }, index * 100 + 300); // Delay setelah task manager muncul
+            });
+
+            // Add animation to task manager
+            const taskManager = document.querySelector('.task-manager');
+            taskManager.style.opacity = '0';
+            taskManager.style.transform = 'translateY(-20px)';
+            setTimeout(() => {
+                taskManager.style.transition = 'all 0.5s ease';
+                taskManager.style.opacity = '1';
+                taskManager.style.transform = 'translateY(0)';
+            }, 100);
+
+            // Close modal when clicking outside
+            document.getElementById('editModal').addEventListener('click', (e) => {
+                if (e.target.id === 'editModal') {
+                    closeEditModal();
+                }
+            });
+        }
+
+        function handleAddTask() {
+            const nameInput = document.getElementById('newTaskName');
+            const deadlineInput = document.getElementById('newTaskDeadline');
+            
+            const name = nameInput.value.trim();
+            const deadline = deadlineInput.value;
+            
+            if (!name) {
+                showErrorMessage('Nama tugas tidak boleh kosong!');
+                return;
+            }
+            
+            if (!deadline) {
+                showErrorMessage('Deadline harus diisi!');
+                return;
+            }
+            
+            const deadlineDate = new Date(deadline);
+            const now = new Date();
+            
+            if (deadlineDate <= now) {
+                showErrorMessage('Deadline harus di masa depan!');
+                return;
+            }
+            
+            addTask(name, deadline);
+            nameInput.value = '';
+            deadlineInput.value = '';
+            showSuccessMessage('Tugas berhasil ditambahkan!');
+        }
+
+        function showDailyTaskView(day) {
+            // Tugas sekarang adalah array of objects
+            const tasks = TASKS_BY_DAY[day]; 
+            const date = new Date().toISOString().slice(0, 10);
+            
+            appContainer.innerHTML = `
+                <div class="daily-container">
+                    <button class="back-button" onclick="showWeeklyView()">← Kembali ke Kalender</button>
+                    
+                    <h2 class="daily-header">Tugas Hari ${day}</h2>
+                    
+                    <form id="taskForm">
+                        <input type="hidden" name="hari" value="${day}">
+                        <input type="hidden" name="tanggal" value="${date}">
+                        <input type="hidden" name="totalTugas" value="${tasks.length}">
+                        
+                        <div class="task-table-header task-row">
+                            <span class="task-time" style="flex: 0.35; padding: 0;">JAM</span>
+                            <span class="task-text" style="flex: 1; padding: 0 10px;">AKTIVITAS</span>
+                            <span class="custom-checkbox" style="flex: 0.2; justify-content: center; margin-left: 0;">STATUS</span>
+                        </div>
+
+                        ${tasks.filter(task => task.aktivitas && task.aktivitas.trim() !== "").map((task, index) => `
+                            <div class="task-row task-item">
+                                <span class="task-time">${task.jam}</span>
+                                <span class="task-text">${task.aktivitas}</span>
+                                <div class="custom-checkbox">
+                                    <input type="checkbox" name="task_${index}" value="done" id="task_${index}">
+                                </div>
+                            </div>
+                        `).join('')}
+
+                        <button type="submit" class="submit-button">Simpan Progres ke Sheet</button>
+                    </form>
+                </div>
+            `;
+            
+            document.getElementById('taskForm').addEventListener('submit', handleFormSubmit);
+
+            // Add staggered animation to task rows
+            const taskRows = document.querySelectorAll('.task-item');
+            taskRows.forEach((row, index) => {
+                row.style.opacity = '0';
+                row.style.transform = 'translateX(-20px)';
+                setTimeout(() => {
+                    row.style.transition = 'all 0.4s ease';
+                    row.style.opacity = '1';
+                    row.style.transform = 'translateX(0)';
+                }, index * 100);
+            });
+        }
+        
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const form = e.target;
+            const submitButton = form.querySelector('.submit-button');
+            
+            // Add loading state
+            form.classList.add('loading');
+            submitButton.textContent = 'Menyimpan...';
+            
+            const checkboxes = form.querySelectorAll('input[type="checkbox"]');
+            let tugasSelesai = 0;
+            checkboxes.forEach(cb => {
+                if (cb.checked) {
+                    tugasSelesai++;
+                }
+            });
+
+            const formData = new FormData(form);
+            formData.append('tugasSelesai', tugasSelesai);
+            
+            // NOTE: fetch ini akan GAGAL jika APPS_SCRIPT_URL tidak diganti.
+            setTimeout(() => {
+                fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    body: formData,
+                })
+                .then(response => response.json())
+                .then(data => {
+                    form.classList.remove('loading');
+                    if (data.status === 'success') {
+                        showSuccessMessage(`Progres hari ${formData.get('hari')} berhasil dicatat!`);
+                        setTimeout(() => showWeeklyView(), 2000);
+                    } else {
+                        showErrorMessage('Gagal mencatat progres: ' + data.message);
+                        submitButton.textContent = 'Simpan Progres ke Sheet';
+                    }
+                })
+                .catch(error => {
+                    form.classList.remove('loading');
+                    console.error('Error saat mengirim data:', error);
+                    showErrorMessage('Terjadi kesalahan koneksi. Pastikan Apps Script URL sudah benar.');
+                    submitButton.textContent = 'Simpan Progres ke Sheet';
+                });
+            }, 1000);
+        }
+
+        function showSuccessMessage(message) {
+            const messageDiv = document.createElement('div');
+            messageDiv.style.cssText = `
+                position: fixed;
+                top: 50%; left: 50%; transform: translate(-50%, -50%);
+                background: linear-gradient(135deg, #4caf50, #45a049);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 10px;
+                box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+                font-weight: 600;
+                z-index: 2000;
+                opacity: 0;
+                transition: opacity 0.5s ease;
+            `;
+            messageDiv.textContent = message;
+            document.body.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messageDiv.style.opacity = '1';
+            }, 10);
+
+            setTimeout(() => {
+                messageDiv.style.opacity = '0';
+                setTimeout(() => messageDiv.remove(), 500);
+            }, 1800);
+        }
+        
+        function showErrorMessage(message) {
+            const messageDiv = document.createElement('div');
+            messageDiv.style.cssText = `
+                position: fixed;
+                top: 50%; left: 50%; transform: translate(-50%, -50%);
+                background: linear-gradient(135deg, #f44336, #d32f2f);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 10px;
+                box-shadow: 0 5px 20px rgba(0, 0, 0, 0.2);
+                font-weight: 600;
+                z-index: 2000;
+                opacity: 0;
+                transition: opacity 0.5s ease;
+            `;
+            messageDiv.textContent = message;
+            document.body.appendChild(messageDiv);
+            
+            setTimeout(() => {
+                messageDiv.style.opacity = '1';
+            }, 10);
+
+            setTimeout(() => {
+                messageDiv.style.opacity = '0';
+                setTimeout(() => messageDiv.remove(), 500);
+            }, 3000);
+        }
+
+        // === SPLASH SCREEN LOGIC ===
+        function initApp() {
+            splashScreen.addEventListener('click', () => {
+                // Tambahkan kelas aktif untuk animasi bangun
+                splashScreen.classList.add('active');
+                catIcon.textContent = '😊'; // Ganti ke emoticon senyum
+                
+                // Setelah animasi bangun selesai, sembunyikan splash dan tampilkan aplikasi
+                setTimeout(() => {
+                    splashScreen.classList.add('hidden');
+                    document.body.classList.add('app-active');
+                    showWeeklyView();
+                }, 1000); // Tunggu 1 detik setelah klik untuk transisi
+            });
+        }
+
+        // Jalankan inisialisasi aplikasi saat dokumen siap
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
